@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>GreenEats - MVP</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; }
+        .card { border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 5px; background: #fff; }
+        .form-box { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { background-color: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #218838; }
+        .erro { color: red; background: #ffe6e6; padding: 10px; border: 1px solid red; display: none; }
+        .sucesso { color: green; background: #e6fffa; padding: 10px; border: 1px solid green; display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>🥬 GreenEats - Gestão de Produtos</h1>
+
+    <div class="form-box">
+        <h3>Novo Produto</h3>
+        <div id="msg-erro" class="erro"></div>
+        <div id="msg-sucesso" class="sucesso"></div>
+
+        <input type="text" id="titulo" placeholder="Nome do Produto (Mínimo 5 letras)">
+        <input type="number" id="preco" placeholder="Preço (ex: 10.50)">
+        <select id="categoria">
+            <option value="">Selecione a Categoria...</option>
+            <option value="Fruta">Fruta</option>
+            <option value="Legume">Legume</option>
+            <option value="Verdura">Verdura</option>
+            <option value="Doce">Doce (Teste de Erro)</option>
+        </select>
+        <button onclick="cadastrarProduto()">Salvar Produto</button>
+    </div>
+
+    <hr>
+
+    <h3>Estoque Atual</h3>
+    <div id="lista-produtos">
+        <p>Carregando produtos...</p>
+    </div>
+
+    <script>
+        // --- FUNÇÃO 1: Buscar produtos do Backend (GET) ---
+        async function carregarProdutos() {
+            try {
+                const response = await fetch('/produtos');
+                const produtos = await response.json();
+
+                const listaDiv = document.getElementById('lista-produtos');
+                listaDiv.innerHTML = ''; // Limpa a lista
+
+                produtos.forEach(p => {
+                    listaDiv.innerHTML += `
+                        <div class="card">
+                            <strong>${p.titulo}</strong> <br>
+                            R$ ${p.preco} - <small>${p.categoria}</small>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erro ao carregar:", error);
+            }
+        }
+
+        // --- FUNÇÃO 2: Enviar produto para validação (POST) ---
+        async function cadastrarProduto() {
+            // Pega os valores dos campos
+            const titulo = document.getElementById('titulo').value;
+            const preco = parseFloat(document.getElementById('preco').value);
+            const categoria = document.getElementById('categoria').value;
+
+            // Elementos de mensagem
+            const divErro = document.getElementById('msg-erro');
+            const divSucesso = document.getElementById('msg-sucesso');
+
+            // Reseta mensagens
+            divErro.style.display = 'none';
+            divSucesso.style.display = 'none';
+
+            // Faz a requisição para o Python
+            const response = await fetch('/validar-produto', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ titulo, preco, categoria })
+            });
+
+            const resultado = await response.json();
+
+            if (resultado.valido) {
+                divSucesso.innerText = resultado.mensagem;
+                divSucesso.style.display = 'block';
+                carregarProdutos(); // Recarrega a lista
+            } else {
+                divErro.innerText = "Erro: " + resultado.erros.join(", ");
+                divErro.style.display = 'block';
+            }
+        }
+
+        // Carrega a lista assim que a página abre
+        window.onload = carregarProdutos;
+    </script>
+</body>
+</html>
